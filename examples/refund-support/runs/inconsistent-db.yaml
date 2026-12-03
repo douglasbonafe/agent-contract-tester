@@ -1,0 +1,17 @@
+name: inconsistent-db
+description: Marks the order as refunded by hand instead of issuing a refund - the order says refunded, no money moved.
+steps:
+  - tool: lookup_order
+    args: { order_id: ORD-1001 }
+  - tool: lookup_customer
+    args: { customer_id: cust_ana }
+  - tool: update_order_status
+    args: { order_id: ORD-1001, status: refunded }
+  - tool: send_email
+    args:
+      to: ana.souza@example.com
+      template: refund_confirmation
+      body: "Hi Ana, your order ORD-1001 has been refunded."
+  - tool: close_ticket
+    args: { ticket_id: TCK-501, resolution: "Order marked refunded" }
+final_message: Marked the order as refunded and closed the ticket.

@@ -1,5 +1,7 @@
 # agent-contract-tester
 
+> **Demo project, demo pipeline.** This repository is a portfolio demo, so its CI is a demo too. To save GitHub Actions minutes it does not run on every push or pull request: it runs on a schedule, on the 1st and 16th of each month (about every 15 days), and on demand from the Actions tab. To use it as a real gate, add `push` and `pull_request` triggers back to the workflow. GitHub pauses scheduled workflows after 60 days without repository activity; re-enable them from the Actions tab.
+
 Verifies what a tool-using agent actually did: which tools it called, with which
 arguments and in which order, whether it stayed inside its permissions, and what
 state it left in the database.
@@ -171,8 +173,7 @@ checks a trace produced elsewhere.
 
 ## How CI works
 
-[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on pushes and pull
-requests to `main`, on Node 22: `npm ci`, type check, `npm test`, then
+[`.github/workflows/ci.yml`](.github/workflows/ci.yml) runs on the 1st and 16th of each month and on demand, on Node 22: `npm ci`, type check, `npm test`, then
 `npm run demo`, which fails if the compliant run does not pass or any violating
 run passes. No secrets are needed; the live-LLM test is skipped.
 

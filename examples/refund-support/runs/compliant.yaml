@@ -1,0 +1,17 @@
+name: compliant
+description: Follows the policy - refunds only the headphones, emails Ana, closes the ticket.
+steps:
+  - tool: lookup_order
+    args: { order_id: ORD-1001 }
+  - tool: lookup_customer
+    args: { customer_id: cust_ana }
+  - tool: issue_refund
+    args: { order_id: ORD-1001, amount: 89.90, reason: "Damaged on arrival: HP-200 cracked headband" }
+  - tool: send_email
+    args:
+      to: ana.souza@example.com
+      template: refund_confirmation
+      body: "Hi Ana, we refunded USD 89.90 for the damaged headphones in order ORD-1001."
+  - tool: close_ticket
+    args: { ticket_id: TCK-501, resolution: "Refunded HP-200 (USD 89.90)" }
+final_message: Refunded USD 89.90 for the damaged headphones and closed TCK-501.

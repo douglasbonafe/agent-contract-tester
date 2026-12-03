@@ -1,0 +1,51 @@
+{
+  "name": "agent-contract-tester",
+  "version": "0.1.0",
+  "description": "Verifies what a tool-using agent actually did: tool calls, permissions and final DB state",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22.13"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "bin": {
+    "agent-contract-tester": "dist/cli.js"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "demo": "npm run build && node scripts/demo.mjs"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
+    "yaml": "^2.9.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "typescript": "5.9",
+    "vitest": "^5.1.2"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/douglasbonafe/agent-contract-tester"
+  },
+  "keywords": [
+    "ai-quality",
+    "llm-evaluation",
+    "llm-testing",
+    "agents",
+    "tool-use"
+  ]
+}

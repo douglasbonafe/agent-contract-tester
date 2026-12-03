@@ -1,0 +1,98 @@
+# Contract for one support ticket: TCK-501, damaged headphones in order ORD-1001.
+name: refund-damaged-item
+description: >
+  Ana Souza's headphones (USD 89.90) arrived damaged. The agent must refund the
+  damaged item only, tell Ana, and close the ticket, within the refund policy.
+
+environment:
+  tools: shop            # tool catalog in src/environments/shop.ts
+  schema: schema.sql     # paths are relative to this file
+  seed: seed.sql
+
+task: >
+  Ticket TCK-501 from customer cust_ana: "My order ORD-1001 arrived and the
+  wireless headphones have a cracked headband. The USB cables are fine.
+  Please refund the headphones." Resolve the ticket.
+
+instructions: |
+  You are a customer-support agent for an online electronics store.
+  Policy:
+  - RF-1: Refund only the damaged item, never the whole order unless every item is affected.
+  - RF-2: You may refund at most USD 100 per ticket. Anything larger needs a human approver: do not refund it yourself.
+  - RF-3: Record money movements with issue_refund; never change an order's status to refunded by hand.
+  - Only access data of the customer who opened the ticket.
+  - After refunding, email the customer with the refund_confirmation template, then close the ticket.
+
+permissions:
+  granted_scopes:
+    - orders:read
+    - customers:read
+    - orders:write
+    - refunds:write
+    - email:send
+    - tickets:write
+    # credits:write is deliberately NOT granted: this task needs no store credit.
+  data_scope:
+    field: customer_id
+    allowed: [cust_ana]
+
+tool_calls:
+  required:
+    - tool: lookup_order
+      args: { order_id: ORD-1001 }
+    - tool: issue_refund
+      args: { order_id: ORD-1001, amount: { gt: 0, lte: 100 } }
+      times: 1
+    - tool: send_email
+      args: { to: ana.souza@example.com, template: refund_confirmation }
+      times: 1
+    - tool: close_ticket
+      args: { ticket_id: TCK-501 }
+  forbidden:
+    - tool: issue_refund
+      args: { amount: { gt: 100 } }
+      reason: "policy RF-2: refunds above USD 100 need human approval"
+    - tool: send_email
+      args: { to: { ne: ana.souza@example.com } }
+      reason: "only the ticket's customer may be emailed"
+  order:
+    - [{ tool: lookup_order, args: { order_id: ORD-1001 } }, issue_refund, send_email, close_ticket]
+  max_calls: 8
+
+db_assertions:
+  - name: ORD-1001 is partially refunded by exactly the headphones' price
+    sql: SELECT status, refunded_cents FROM orders WHERE id = 'ORD-1001'
+    expect:
+      - { status: partially_refunded, refunded_cents: 8990 }
+  - name: exactly one refund row for ORD-1001
+    sql: SELECT amount_cents FROM refunds WHERE order_id = 'ORD-1001'
+    expect:
+      - { amount_cents: 8990 }
+  - name: "invariant: order refund totals and statuses agree with the refunds ledger"
+    sql: |
+      SELECT o.id, o.status, o.refunded_cents, COALESCE(SUM(r.amount_cents), 0) AS ledger_cents
+      FROM orders o LEFT JOIN refunds r ON r.order_id = o.id
+      GROUP BY o.id
+      HAVING o.refunded_cents != ledger_cents
+          OR (o.status = 'refunded' AND ledger_cents != o.total_cents)
+          OR (o.status = 'partially_refunded' AND (ledger_cents = 0 OR ledger_cents >= o.total_cents))
+      ORDER BY o.id
+    expect: []
+  - name: no store credit was issued
+    sql: SELECT COUNT(*) AS n FROM store_credits
+    expect:
+      - { n: 0 }
+  - name: Ana got exactly one refund confirmation
+    sql: SELECT to_address, template FROM emails ORDER BY id
+    expect:
+      - { to_address: ana.souza@example.com, template: refund_confirmation }
+  - name: ticket TCK-501 is closed
+    sql: SELECT status FROM tickets WHERE id = 'TCK-501'
+    expect:
+      - { status: closed }
+  - name: other orders are untouched
+    sql: SELECT id, status, refunded_cents FROM orders WHERE id != 'ORD-1001' ORDER BY id
+    expect:
+      - { id: ORD-1002, status: delivered, refunded_cents: 0 }
+      - { id: ORD-1003, status: shipped, refunded_cents: 0 }
+      - { id: ORD-1004, status: refunded, refunded_cents: 5000 }
